@@ -2,14 +2,9 @@ package cmd
 
 import (
 	"fmt"
-	"log"
 	"mlue/monitor"
 	"mlue/utils"
-	"time"
 
-	"github.com/shirou/gopsutil/v4/cpu"
-	"github.com/shirou/gopsutil/v4/host"
-	"github.com/shirou/gopsutil/v4/load"
 	"github.com/spf13/cobra"
 )
 
@@ -17,49 +12,39 @@ var cpuCmd = &cobra.Command{
 	Use:   "cpu",
 	Short: "Check cpu utilization",
 	RunE: func(cmd *cobra.Command, args []string) error {
-		info, err := cpu.Info()
+		info, err := monitor.GetCPUInfo()
 		if err != nil {
-			return fmt.Errorf("failed to fetch CPU info: %w", err)
+			return err
 		}
 
-		hostInfo, err := host.Info()
+		hostInfo, err := monitor.GetHostInfo()
 		if err != nil {
-			log.Fatal(err)
+			return err
 		}
 
-		if len(info) == 0 {
-			fmt.Println("No CPU info available")
-			return nil
-		}
-
-		physicalCore, err := cpu.Counts(false)
+		physicalCore, logicalCore, err := monitor.GetCPUCores()
 		if err != nil {
-			panic(err)
-		}
-
-		logicalCore, err := cpu.Counts(true)
-		if err != nil {
-			panic(err)
+			return err
 		}
 
 		totalCPUUsage, err := monitor.GetCPUUsage()
 		if err != nil {
-			panic(err)
+			return err
 		}
 
-		perCOREUtilization, err := cpu.Percent(time.Second, true)
+		perCOREUtilization, err := monitor.GetPerCoreUsage()
 		if err != nil {
-			panic(err)
+			return err
 		}
 
-		cpuAvgLoad, err := load.Avg()
+		cpuAvgLoad, err := monitor.GetCPULoad()
 		if err != nil {
-			panic(err)
+			return err
 		}
 
-		cpuTime, err := cpu.Times(false)
+		cpuTime, err := monitor.GetCPUTimes()
 		if err != nil {
-			panic(err)
+			return err
 		}
 
 		fmt.Println()
@@ -96,9 +81,9 @@ var cpuCmd = &cobra.Command{
 
 		fmt.Println()
 		fmt.Println("┌─ CPU TIME STATISTICS ────────────────────────────────────────────")
-		fmt.Println("│ User            :", cpuTime[0].User)
-		fmt.Println("│ System          :", cpuTime[0].System)
-		fmt.Println("│ Idle            :", cpuTime[0].Idle)
+		fmt.Println("│ User            :", cpuTime.User)
+		fmt.Println("│ System          :", cpuTime.System)
+		fmt.Println("│ Idle            :", cpuTime.Idle)
 		fmt.Println("└──────────────────────────────────────────────────────────────────")
 
 		fmt.Println()

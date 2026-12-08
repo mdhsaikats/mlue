@@ -6,52 +6,83 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/widget"
 )
 
 func CPUView() fyne.CanvasObject {
-	title := widget.NewLabel("CPU Overview")
-	title.TextStyle = fyne.TextStyle{
+	title := widget.NewLabelWithStyle("CPU Overview", fyne.TextAlignLeading, fyne.TextStyle{
 		Bold: true,
-	}
+	})
 
-	usageLabel := widget.NewLabel("CPU Utilization: 0%")
+	usageValue := widget.NewLabelWithStyle("0.0%", fyne.TextAlignLeading, fyne.TextStyle{
+		Bold:      true,
+		Monospace: true,
+	})
 	usageBar := widget.NewProgressBar()
 
-	cores := widget.NewLabel("Physical Cores: --")
-	threads := widget.NewLabel("Logical Threads: --")
-	frequency := widget.NewLabel("Frequency: -- MHz")
+	name := widget.NewLabel("--")
+	name.Wrapping = fyne.TextWrapWord
+	cores := widget.NewLabel("--")
+	threads := widget.NewLabel("--")
+	frequency := widget.NewLabel("-- MHz")
 
-	infoCard := widget.NewCard(
-		"CPU Information",
-		"Processor specification",
-		container.NewVBox(
-			cores,
-			threads,
-			frequency,
-		),
-	)
+	if physical, logical, err := monitor.GetCPUCores(); err == nil {
+		cores.SetText(fmt.Sprintf("%d Cores", physical))
+		threads.SetText(fmt.Sprintf("%d Threads", logical))
+	}
+
+	if info, err := monitor.GetCPUInfo(); err == nil && len(info) > 0 {
+		name.SetText(info[0].ModelName)
+		frequency.SetText(fmt.Sprintf("%.0f MHz", info[0].Mhz))
+	}
+
+	go func() {
+		for {
+			cpuUsage, err := monitor.GetCPUUsage()
+			if err != nil {
+				continue
+			}
+
+			fyne.Do(func() {
+				usageValue.SetText(fmt.Sprintf("%.1f%%", cpuUsage))
+				usageBar.SetValue(cpuUsage / 100.0)
+			})
+		}
+	}()
 
 	usageCard := widget.NewCard(
 		"CPU Utilization",
 		"Current processor usage",
 		container.NewVBox(
-			usageLabel,
+			usageValue,
 			usageBar,
 		),
 	)
 
-	cpuUsage, err := monitor.GetCPUUsage()
-	if err != nil {
-		panic(err)
-	}
+	infoGrid := container.New(layout.NewFormLayout(),
+		widget.NewLabelWithStyle("Model Name:", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), name,
+		widget.NewLabelWithStyle("Physical Cores:", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), cores,
+		widget.NewLabelWithStyle("Logical Threads:", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), threads,
+		widget.NewLabelWithStyle("Frequency:", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), frequency,
+	)
 
-	usageLabel.SetText(fmt.Sprintf("CPU Utilization: %.1f%%", cpuUsage))
-	usageBar.SetValue(cpuUsage / 100.0)
+	infoCard := widget.NewCard(
+		"CPU Information",
+		"Processor specification",
+		infoGrid,
+	)
 
-	return container.NewVBox(
-		title,
+	bentoGrid := container.NewGridWithColumns(2,
 		usageCard,
 		infoCard,
+	)
+
+	return container.NewPadded(
+		container.NewVBox(
+			title,
+			widget.NewSeparator(),
+			bentoGrid,
+		),
 	)
 }
