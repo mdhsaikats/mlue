@@ -3,6 +3,7 @@ package cmd
 import (
 	"fmt"
 	"log"
+	"mlue/monitor"
 	"mlue/utils"
 	"time"
 
@@ -41,7 +42,7 @@ var cpuCmd = &cobra.Command{
 			panic(err)
 		}
 
-		totalCPUUsage, err := cpu.Percent(time.Second, false)
+		totalCPUUsage, err := monitor.GetCPUUsage()
 		if err != nil {
 			panic(err)
 		}
@@ -77,7 +78,7 @@ var cpuCmd = &cobra.Command{
 
 		fmt.Println()
 		fmt.Println("┌─ CPU UTILIZATION ────────────────────────────────────────────────")
-		fmt.Printf("│ Total CPU Usage : %s\n", utils.UtilizationBar(totalCPUUsage[0]))
+		fmt.Printf("│ Total CPU Usage : %s\n", utils.UtilizationBar(totalCPUUsage))
 		fmt.Println(" ")
 		for i, percentage := range perCOREUtilization {
 			fmt.Printf("│ Core %-2d         : %s\n", i, utils.UtilizationBar(percentage))
