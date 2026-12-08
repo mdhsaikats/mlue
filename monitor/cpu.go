@@ -2,12 +2,13 @@ package monitor
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/shirou/gopsutil/v4/cpu"
 )
 
 func GetCPUUsage() (float64, error) {
-	usage, err := cpu.Percent(0, false)
+	usage, err := cpu.Percent(time.Second, false)
 	if err != nil {
 		return 0, nil
 	}
