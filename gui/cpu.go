@@ -32,6 +32,12 @@ func CPUView() fyne.CanvasObject {
 	load5 := widget.NewLabel("--")
 	load15 := widget.NewLabel("--")
 
+	user := widget.NewLabel("--")
+	system := widget.NewLabel("--")
+	idle := widget.NewLabel("--")
+
+
+
 	if physical, logical, err := monitor.GetCPUCores(); err == nil {
 		cores.SetText(fmt.Sprintf("%d Cores", physical))
 		threads.SetText(fmt.Sprintf("%d Threads", logical))
@@ -52,10 +58,17 @@ func CPUView() fyne.CanvasObject {
 		load15.SetText(fmt.Sprintf("%.2f", cpuLoad.Load15))
 	}
 
+	if cpuTime, err := monitor.GetCPUTimes(); err == nil {
+		user.SetText(fmt.Sprintf("%.2f", cpuTime.User))
+		system.SetText(fmt.Sprintf("%.2f", cpuTime.System))
+		idle.SetText(fmt.Sprintf("%.2f", cpuTime.Idle))
+	}
+
 	go func() {
 		for {
 			cpuUsage, usageErr := monitor.GetCPUUsage()
 			cpuLoad, loadErr := monitor.GetCPULoad()
+			cpuTime, timeErr := monitor.GetCPUTimes()
 
 			fyne.Do(func() {
 				if usageErr == nil {
@@ -66,6 +79,11 @@ func CPUView() fyne.CanvasObject {
 					load1.SetText(fmt.Sprintf("%.2f", cpuLoad.Load1))
 					load5.SetText(fmt.Sprintf("%.2f", cpuLoad.Load5))
 					load15.SetText(fmt.Sprintf("%.2f", cpuLoad.Load15))
+				}
+				if timeErr == nil {
+					user.SetText(fmt.Sprintf("%.2f", cpuTime.User))
+					system.SetText(fmt.Sprintf("%.2f", cpuTime.System))
+					idle.SetText(fmt.Sprintf("%.2f", cpuTime.Idle))
 				}
 			})
 		}
@@ -106,10 +124,23 @@ func CPUView() fyne.CanvasObject {
 		loadGrid,
 	)
 
+	timeGrid := container.New(layout.NewFormLayout(),
+		widget.NewLabelWithStyle("User:", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), user,
+		widget.NewLabelWithStyle("System:", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), system,
+		widget.NewLabelWithStyle("Idle", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), idle,
+	)
+
+	timeCard := widget.NewCard(
+		"CPU Time Statistics",
+		"",
+		timeGrid,
+	)
+
 	bentoGrid := container.NewGridWithColumns(2,
 		usageCard,
 		infoCard,
 		loadCard,
+		timeCard,
 	)
 
 	return container.NewPadded(
